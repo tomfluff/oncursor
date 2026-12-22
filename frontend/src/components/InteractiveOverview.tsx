@@ -25,6 +25,9 @@ const InteractiveOverview = (props: Props) => {
         (state) => state.overviewSpacing.value
     );
     // Crosshair settings
+    const overviewAxisNamesEnabled = useSessionStore(
+        (state) => state.overviewAxisNamesEnabled.value
+    );
     const overviewCrosshairEnabled = useSessionStore(
         (state) => state.overviewCrosshairEnabled.value
     );
@@ -231,6 +234,7 @@ const InteractiveOverview = (props: Props) => {
                         relX={relX}
                         relY={relY}
                         spacing={overviewSpacing}
+                        showName={overviewAxisNamesEnabled}
                         vizScale={vizScale}
                         orientation={spatialInfo.orientation}
                         wrapperRatioX={spatialInfo.wrapperRatioX}

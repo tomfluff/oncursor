@@ -74,6 +74,10 @@ const initialSettingsState = {
         value: 0.3,
         defaultValue: 0.3,
     } as ISetting<number>,
+    overviewAxisNamesEnabled: {
+        value: false,
+        defaultValue: false,
+    } as ISetting<boolean>,
 };
 
 type actions = {

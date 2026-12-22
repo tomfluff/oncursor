@@ -288,6 +288,26 @@ const SettingsPanel = ({ conditionId }: Props) => {
             />
 
             <Group align="center" justify="space-between">
+                <div>
+                    <Text fw={500}>Axis Names</Text>
+                    <Text size="sm" fs="italic" c="dimmed">
+                        Label each axis snippet with the axis's name.
+                    </Text>
+                </div>
+                <Switch
+                    checked={sessionStore.overviewAxisNamesEnabled.value}
+                    onChange={(e) =>
+                        sessionStore.update(
+                            "overviewAxisNamesEnabled",
+                            e.currentTarget.checked,
+                        )
+                    }
+                    onLabel="On"
+                    offLabel="Off"
+                />
+            </Group>
+
+            <Group align="center" justify="space-between">
                 <Text fw={500}>Crosshair</Text>
                 <Switch
                     checked={sessionStore.overviewCrosshairEnabled.value}

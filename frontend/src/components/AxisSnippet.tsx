@@ -18,6 +18,8 @@ type Props = {
     wrapperRatioX?: number;
     wrapperRatioY?: number;
     isVisible?: boolean;
+    /** Show the axis's name (e.g. "Countries") as a tag on the snippet. */
+    showName?: boolean;
 };
 
 const AxisSnippet = (props: Props) => {
@@ -33,6 +35,7 @@ const AxisSnippet = (props: Props) => {
         wrapperRatioX = 1,
         wrapperRatioY = 1,
         isVisible = true,
+        showName = false,
     } = props;
 
     const boundingBox = useMemo(() => {
@@ -137,17 +140,20 @@ const AxisSnippet = (props: Props) => {
 
     return (
         <>
-            {axisData.text && (
+            {showName && axisData.text && (
                 <Text
-                    size="xs"
-                    maw="30%"
+                    // Sized to sit below the chart's own tick labels so the
+                    // tag doesn't crowd the crop it names.
+                    fz={10}
+                    lh={1.2}
+                    maw="40%"
                     style={{
                         position: "absolute",
                         ...getLabelPlacement(),
                         backgroundColor: "var(--oc-chart-surface)",
                         color: "var(--oc-chart-ink)",
                         border: "1px solid var(--oc-chart-ink)",
-                        padding: "2px 4px",
+                        padding: "1px 3px",
                         zIndex: 1000,
                     }}
                 >
