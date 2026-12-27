@@ -1,0 +1,89 @@
+import type { ChartAnalyzerInfo } from "./types";
+
+/**
+ * The automatic analysis methods offered in the upload dialog, best default
+ * first. Each one is loaded on first use, so none of them adds to the app's
+ * initial download.
+ */
+/**
+ * Methods that are not offered in the deployed app. The two variants of the
+ * learned method work, but are held back to keep the choice simple: the
+ * several-panels one has no sealed test yet, and the legend check hides real
+ * legends that are drawn with markers only. The NVIDIA model's licence is
+ * undecided and its weights are not in the repository, and our own detector
+ * is an early pilot. They all show up on a development server, or in a build
+ * made with VITE_ALL_ANALYZERS=1, and never in the deployed app.
+ */
+/** True when the browser can hand out a WebGPU adapter (a graphics card). */
+const hasGraphicsCard = async (): Promise<boolean> => {
+    const gpu = (
+        navigator as Navigator & {
+            gpu?: { requestAdapter: () => Promise<unknown> };
+        }
+    ).gpu;
+    if (!gpu) return false;
+    try {
+        return (await gpu.requestAdapter()) !== null;
+    } catch {
+        return false;
+    }
+};
+
+const LOCAL_ONLY_ANALYZERS: ChartAnalyzerInfo[] = [
+    {
+        id: "text-roles-panels",
+        label: "Accurate, several panels",
+        description:
+            "For figures with several plots side by side or stacked. It finds the axes of every plot and shows the one nearest to the pointer. It can mistake a row of printed values, or the numbers beside a colour bar, for an axis. Downloads about 15 MB once, then takes a few seconds per chart.",
+        load: () => import("./text-roles-panels").then((m) => m.default),
+    },
+    {
+        id: "text-roles-checked",
+        label: "Accurate, with legend check",
+        description:
+            "The accurate method, but it shows a legend only if the fast method finds one too. You get fewer legends that aren't there, but it sometimes hides a real one. Downloads about 15 MB once, shared with the accurate method, then takes a few seconds per chart.",
+        load: () => import("./text-roles-checked").then((m) => m.default),
+    },
+    {
+        id: "nemotron",
+        label: "NVIDIA detector (large download)",
+        description:
+            "Uses NVIDIA's chart detector to find every label. Downloads about 66 MB once, then takes under a second per chart. Offered only where a graphics card is found.",
+        load: () => import("./nemotron").then((m) => m.default),
+        // Without a graphics card it takes 10 seconds or more per chart and
+        // is no better than the fast method, so it is not offered there.
+        available: hasGraphicsCard,
+    },
+    {
+        id: "detector",
+        label: "Trained detector (early pilot)",
+        description:
+            "A small detector trained only on generated charts. It finds axes well, but often mistakes icons and logos around a chart for a legend. Downloads about 10 MB.",
+        load: () => import("./detector").then((m) => m.default),
+    },
+];
+
+const showLocalOnly =
+    import.meta.env.DEV || import.meta.env.VITE_ALL_ANALYZERS === "1";
+
+export const CHART_ANALYZERS: ChartAnalyzerInfo[] = [
+    // The first entry is the default method in the upload dialog.
+    {
+        id: "text-roles",
+        label: "Accurate",
+        description:
+            "Finds the words in the chart, then a small model trained on generated charts decides which are axis labels and legend entries. Downloads about 15 MB once, then takes a few seconds per chart.",
+        load: () => import("./text-roles").then((m) => m.default),
+    },
+    {
+        id: "text-geometry",
+        label: "Fast",
+        description:
+            "Finds the words in the chart and works out the axes and legend from how they are arranged, without the trained model. Downloads about 10 MB once, then takes a few seconds per chart.",
+        load: () => import("./text-geometry").then((m) => m.default),
+    },
+    ...(showLocalOnly ? LOCAL_ONLY_ANALYZERS : []),
+];
+
+export const getAnalyzerInfo = (id: string): ChartAnalyzerInfo | undefined =>
+    CHART_ANALYZERS.find((analyzer) => analyzer.id === id);

@@ -1,8 +1,14 @@
 import { Box, Button, Group, Modal, Stack, Text } from "@mantine/core";
 import { IconPhoto, IconUpload, IconX } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
-import { type ChartBoxes, loadChartImage } from "../data/uploaded-chart";
+import { CHART_ANALYZERS } from "../analysis/registry";
+import {
+    type AxisTitles,
+    type ChartBoxes,
+    loadChartImage,
+} from "../data/uploaded-chart";
 import type { VisualizationData } from "../types/visualization-types";
+import AutoDetect from "./AutoDetect";
 import ChartAnnotator from "./ChartAnnotator";
 
 type Props = {
@@ -16,6 +22,7 @@ const UploadModal = ({ opened, onClose, onLoaded }: Props) => {
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<string | null>(null);
     const [boxes, setBoxes] = useState<ChartBoxes>({});
+    const [axisTitles, setAxisTitles] = useState<AxisTitles>({});
     const [dragging, setDragging] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -27,6 +34,7 @@ const UploadModal = ({ opened, onClose, onLoaded }: Props) => {
             return null;
         });
         setBoxes({});
+        setAxisTitles({});
         setDragging(false);
         setLoading(false);
         setError(null);
@@ -46,6 +54,7 @@ const UploadModal = ({ opened, onClose, onLoaded }: Props) => {
         setError(null);
         setFile(f);
         setBoxes({});
+        setAxisTitles({});
         setPreview((p) => {
             if (p) URL.revokeObjectURL(p);
             return URL.createObjectURL(f);
@@ -74,7 +83,17 @@ const UploadModal = ({ opened, onClose, onLoaded }: Props) => {
         setLoading(true);
         setError(null);
         try {
-            onLoaded(await loadChartImage(file, boxes));
+            // A title only describes the box it was read with; drop it when
+            // the user removed that box.
+            const titles: AxisTitles = {
+                horizontalAxis: boxes.horizontalAxis
+                    ? axisTitles.horizontalAxis
+                    : undefined,
+                verticalAxis: boxes.verticalAxis
+                    ? axisTitles.verticalAxis
+                    : undefined,
+            };
+            onLoaded(await loadChartImage(file, boxes, titles));
             handleClose();
         } catch (e) {
             setError(
@@ -95,6 +114,16 @@ const UploadModal = ({ opened, onClose, onLoaded }: Props) => {
             closeOnClickOutside={!file}
         >
             <Stack gap="md">
+                {file && CHART_ANALYZERS.length > 0 && (
+                    <AutoDetect
+                        file={file}
+                        disabled={loading}
+                        onResult={(result) => {
+                            setBoxes(result.boxes);
+                            setAxisTitles(result.axisTitles ?? {});
+                        }}
+                    />
+                )}
                 {preview ? (
                     <ChartAnnotator
                         key={preview}

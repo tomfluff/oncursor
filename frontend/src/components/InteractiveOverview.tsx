@@ -1,5 +1,6 @@
 import { Box, Group } from "@mantine/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isAxisChoice, pickAxis } from "../data/uploaded-chart";
 import useSessionStore from "../stores/session-store";
 import {
     type AxisOrientation,
@@ -89,6 +90,22 @@ const InteractiveOverview = (props: Props) => {
             (annotation) => annotation.type === "axis"
         );
     }, [vizData.annotations]);
+
+    // Of several axes that share a slot, only the one for the cursor's place
+    // is shown. All other axes are always shown.
+    const shownAxes = useMemo(() => {
+        const choices = axes?.filter(isAxisChoice) ?? [];
+        if (choices.length === 0) return axes;
+        const slots = [...new Set(choices.map((axis) => axis.parent))];
+        const picked = slots.flatMap((slot) => {
+            const own = choices.filter((axis) => axis.parent === slot);
+            return pickAxis(own, relX, relY) ?? [];
+        });
+        return [
+            ...(axes?.filter((axis) => !isAxisChoice(axis)) ?? []),
+            ...picked,
+        ];
+    }, [axes, relX, relY]);
 
     const getAxisOrientation = useCallback(
         (axis: IAnnotation): AxisOrientation => {
@@ -216,7 +233,7 @@ const InteractiveOverview = (props: Props) => {
                 ))}
             </Group>
             {/* Axes */}
-            {axes?.map((axis) => {
+            {shownAxes?.map((axis) => {
                 const spatialInfo = getAxisSpatialInfo(axis);
                 if (!spatialInfo) return null;
                 return (
@@ -234,7 +251,11 @@ const InteractiveOverview = (props: Props) => {
                         relX={relX}
                         relY={relY}
                         spacing={overviewSpacing}
-                        showName={overviewAxisNamesEnabled}
+                        // One of several says so even when names are off.
+                        showName={
+                            overviewAxisNamesEnabled ||
+                            (isAxisChoice(axis) && spatialInfo.isVisible)
+                        }
                         vizScale={vizScale}
                         orientation={spatialInfo.orientation}
                         wrapperRatioX={spatialInfo.wrapperRatioX}

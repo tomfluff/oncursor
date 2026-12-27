@@ -19,3 +19,7 @@ venv/
 Thumbs.db
 .vscode/
 .idea/
+
+# Lab-only model files: not ours to publish, or early pilots
+frontend/public/models/nemotron/
+frontend/public/models/detector/

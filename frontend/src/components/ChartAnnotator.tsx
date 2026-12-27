@@ -1,7 +1,12 @@
 import { ActionIcon, Box, Button, Group, Stack, Text } from "@mantine/core";
 import { IconCheck, IconX } from "@tabler/icons-react";
 import { type PointerEvent as ReactPointerEvent, useRef, useState } from "react";
-import type { ChartBoxes, ChartBoxKind } from "../data/uploaded-chart";
+import {
+    type ChartBoxes,
+    type ChartBoxKind,
+    isSameBox,
+    severalAxes,
+} from "../data/uploaded-chart";
 import type { Bbox } from "../types/visualization-types";
 
 type Props = {
@@ -58,10 +63,13 @@ const DrawnBox = ({
     bbox,
     label,
     color,
+    fixed = false,
 }: {
     bbox: Bbox;
     label: string;
     color: string;
+    /** Found automatically and not editable: dashed, with an outlined tag. */
+    fixed?: boolean;
 }) => (
     <Box
         style={{
@@ -70,8 +78,10 @@ const DrawnBox = ({
             top: `${bbox.y1 * 100}%`,
             width: `${(bbox.x2 - bbox.x1) * 100}%`,
             height: `${(bbox.y2 - bbox.y1) * 100}%`,
-            border: `2px solid ${color}`,
-            background: `${color}26`,
+            border: `2px ${fixed ? "dashed" : "solid"} ${color}`,
+            // The white line keeps the dashes visible on a dark picture.
+            boxShadow: fixed ? "0 0 0 2px white" : undefined,
+            background: fixed ? undefined : `${color}26`,
             pointerEvents: "none",
         }}
     >
@@ -79,13 +89,14 @@ const DrawnBox = ({
             span
             size="xs"
             fw={600}
-            c="white"
+            c={fixed ? color : "white"}
             style={{
                 position: "absolute",
                 // Keep the tag on the chart when the box touches an edge.
-                ...(bbox.y1 < 0.08 ? { top: "100%" } : { bottom: "100%" }),
+                ...(bbox.y1 < 0.04 ? { top: "100%" } : { bottom: "100%" }),
                 ...(bbox.x1 > 0.7 ? { right: 0 } : { left: 0 }),
-                background: color,
+                background: fixed ? "white" : color,
+                border: fixed ? `1px solid ${color}` : undefined,
                 padding: "1px 5px",
                 lineHeight: 1.4,
                 whiteSpace: "nowrap",
@@ -99,7 +110,9 @@ const DrawnBox = ({
 /**
  * Lets the user mark a chart's axes and legend by dragging boxes over it. One
  * box per kind, because Dynamic Context has one slot for each: drawing again
- * replaces the box. Boxes are normalized 0..1 to the image.
+ * replaces the box. Boxes are normalized 0..1 to the image. When automatic
+ * analysis found more axes in a direction, the others are drawn as well, but
+ * only to look at; a box drawn by hand replaces them all.
  */
 const ChartAnnotator = ({ src, boxes, onChange, disabled = false }: Props) => {
     const [activeKind, setActiveKind] =
@@ -237,6 +250,28 @@ const ChartAnnotator = ({ src, boxes, onChange, disabled = false }: Props) => {
                             maxHeight: "60vh",
                         }}
                     />
+                    {(["horizontalAxis", "verticalAxis"] as const).flatMap(
+                        (kind) => {
+                            const main = boxes[kind];
+                            if (!main || (draft && kind === activeKind))
+                                return [];
+                            const { color } = TOOLS.find(
+                                (tool) => tool.kind === kind
+                            )!;
+                            const others = severalAxes(boxes, kind)?.filter(
+                                ({ bbox }) => !isSameBox(bbox, main)
+                            );
+                            return (others ?? []).map(({ bbox }, i) => (
+                                <DrawnBox
+                                    key={`${kind}-${i}`}
+                                    bbox={bbox}
+                                    label={`${kind === "verticalAxis" ? "Vertical" : "Horizontal"} ${i + 2}`}
+                                    color={color}
+                                    fixed
+                                />
+                            ));
+                        }
+                    )}
                     {TOOLS.map((tool) => {
                         const bbox =
                             draft && tool.kind === activeKind
