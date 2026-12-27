@@ -12,7 +12,8 @@ import type { ChartAnalyzerInfo } from "./types";
  * legends that are drawn with markers only. The NVIDIA model's licence is
  * undecided and its weights are not in the repository, and our own detector
  * is an early pilot. They all show up on a development server, or in a build
- * made with VITE_ALL_ANALYZERS=1, and never in the deployed app.
+ * made with VITE_ALL_ANALYZERS=1, and never in the deployed app, which does not
+ * even contain their code.
  */
 /** True when the browser can hand out a WebGPU adapter (a graphics card). */
 const hasGraphicsCard = async (): Promise<boolean> => {
@@ -29,42 +30,44 @@ const hasGraphicsCard = async (): Promise<boolean> => {
     }
 };
 
-const LOCAL_ONLY_ANALYZERS: ChartAnalyzerInfo[] = [
-    {
-        id: "text-roles-panels",
-        label: "Accurate, several panels",
-        description:
-            "For figures with several plots side by side or stacked. It finds the axes of every plot and shows the one nearest to the pointer. It can mistake a row of printed values, or the numbers beside a colour bar, for an axis. Downloads about 15 MB once, then takes a few seconds per chart.",
-        load: () => import("./text-roles-panels").then((m) => m.default),
-    },
-    {
-        id: "text-roles-checked",
-        label: "Accurate, with legend check",
-        description:
-            "The accurate method, but it shows a legend only if the fast method finds one too. You get fewer legends that aren't there, but it sometimes hides a real one. Downloads about 15 MB once, shared with the accurate method, then takes a few seconds per chart.",
-        load: () => import("./text-roles-checked").then((m) => m.default),
-    },
-    {
-        id: "nemotron",
-        label: "NVIDIA detector (large download)",
-        description:
-            "Uses NVIDIA's chart detector to find every label. Downloads about 66 MB once, then takes under a second per chart. Offered only where a graphics card is found.",
-        load: () => import("./nemotron").then((m) => m.default),
-        // Without a graphics card it takes 10 seconds or more per chart and
-        // is no better than the fast method, so it is not offered there.
-        available: hasGraphicsCard,
-    },
-    {
-        id: "detector",
-        label: "Trained detector (early pilot)",
-        description:
-            "A small detector trained only on generated charts. It finds axes well, but often mistakes icons and logos around a chart for a legend. Downloads about 10 MB.",
-        load: () => import("./detector").then((m) => m.default),
-    },
-];
-
-const showLocalOnly =
-    import.meta.env.DEV || import.meta.env.VITE_ALL_ANALYZERS === "1";
+// __ALL_ANALYZERS__ is a constant set in vite.config.ts. It must stay the
+// direct condition here: the bundler then drops the whole list from the
+// deployed app, together with the workers and runtime files it would pull in.
+const LOCAL_ONLY_ANALYZERS: ChartAnalyzerInfo[] = !__ALL_ANALYZERS__
+    ? []
+    : [
+        {
+            id: "text-roles-panels",
+            label: "Accurate, several panels",
+            description:
+                "For figures with several plots side by side or stacked. It finds the axes of every plot and shows the one nearest to the pointer. It can mistake a row of printed values, or the numbers beside a colour bar, for an axis. Downloads about 15 MB once, then takes a few seconds per chart.",
+            load: () => import("./text-roles-panels").then((m) => m.default),
+        },
+        {
+            id: "text-roles-checked",
+            label: "Accurate, with legend check",
+            description:
+                "The accurate method, but it shows a legend only if the fast method finds one too. You get fewer legends that aren't there, but it sometimes hides a real one. Downloads about 15 MB once, shared with the accurate method, then takes a few seconds per chart.",
+            load: () => import("./text-roles-checked").then((m) => m.default),
+        },
+        {
+            id: "nemotron",
+            label: "NVIDIA detector (large download)",
+            description:
+                "Uses NVIDIA's chart detector to find every label. Downloads about 66 MB once, then takes under a second per chart. Offered only where a graphics card is found.",
+            load: () => import("./nemotron").then((m) => m.default),
+            // Without a graphics card it takes 10 seconds or more per chart and
+            // is no better than the fast method, so it is not offered there.
+            available: hasGraphicsCard,
+        },
+        {
+            id: "detector",
+            label: "Trained detector (early pilot)",
+            description:
+                "A small detector trained only on generated charts. It finds axes well, but often mistakes icons and logos around a chart for a legend. Downloads about 10 MB.",
+            load: () => import("./detector").then((m) => m.default),
+        },
+      ];
 
 export const CHART_ANALYZERS: ChartAnalyzerInfo[] = [
     // The first entry is the default method in the upload dialog.
@@ -82,7 +85,7 @@ export const CHART_ANALYZERS: ChartAnalyzerInfo[] = [
             "Finds the words in the chart and works out the axes and legend from how they are arranged, without the trained model. Downloads about 10 MB once, then takes a few seconds per chart.",
         load: () => import("./text-geometry").then((m) => m.default),
     },
-    ...(showLocalOnly ? LOCAL_ONLY_ANALYZERS : []),
+    ...LOCAL_ONLY_ANALYZERS,
 ];
 
 export const getAnalyzerInfo = (id: string): ChartAnalyzerInfo | undefined =>

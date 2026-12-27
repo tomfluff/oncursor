@@ -67,8 +67,14 @@ export function createWorkerAnalyzer(
                 return;
             }
             jobs.delete(data.id);
-            if (data.type === "result") job.resolve(data.result);
-            else job.reject(new Error(data.message));
+            if (data.type === "result") {
+                job.resolve(data.result);
+                return;
+            }
+            // A failed start (say, a download that broke) can leave the
+            // runtime unusable for good, so the next try gets a new worker.
+            if (!jobs.size) stopWorker();
+            job.reject(new Error(data.message));
         };
         worker.onerror = (event) => {
             // The worker itself is broken: fail what waits and start afresh.

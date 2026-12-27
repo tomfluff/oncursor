@@ -85,9 +85,12 @@ export async function detectText(
         o.longSide / Math.max(image.width, image.height),
         o.maxUpscale
     );
-    // Sizes the network accepts are multiples of 32, border included.
+    // Sizes the network accepts are multiples of 32, border included. The
+    // smallest one must leave room for the image inside the border, or a very
+    // flat or very thin image would shrink to nothing.
+    const least = Math.ceil((2 * o.pad + 1) / 32) * 32;
     const snap = (n: number) =>
-        Math.max(32, Math.round((n * scale + 2 * o.pad) / 32) * 32);
+        Math.max(least, Math.round((n * scale + 2 * o.pad) / 32) * 32);
     const w = snap(image.width);
     const h = snap(image.height);
     const inner = resizeRaster(image, w - 2 * o.pad, h - 2 * o.pad);

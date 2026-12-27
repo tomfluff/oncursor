@@ -17,10 +17,18 @@ const spaFallback = {
 };
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
     // Served from https://visual-context.github.io/app/
     base: "/app/",
     plugins: [react(), spaFallback],
+    define: {
+        // Analysis methods that are not offered to the public (see
+        // src/analysis/registry.ts): on a development server always, in a
+        // build only when asked for with VITE_ALL_ANALYZERS=1.
+        __ALL_ANALYZERS__: JSON.stringify(
+            command === "serve" || process.env.VITE_ALL_ANALYZERS === "1"
+        ),
+    },
     resolve: {
         alias: {
             "@tabler/icons-react":
@@ -29,4 +37,4 @@ export default defineConfig({
     },
     server: { port: 3000, host: true, watch: { usePolling: true } },
     preview: { port: 3000, host: true },
-});
+}));

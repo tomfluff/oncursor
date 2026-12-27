@@ -1,0 +1,54 @@
+Third-party notices
+===================
+
+The automatic chart analysis in this app ("Detect automatically" in the upload
+dialog) uses the software and model files below. The app's own code and its own
+models (models/text-roles/) are under the GNU Affero General Public License,
+version 3.
+
+
+1. ONNX Runtime Web (runs the models in the browser)
+----------------------------------------------------
+https://github.com/microsoft/onnxruntime
+
+MIT License
+
+Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+ONNX Runtime itself includes third-party components. Their notices are in
+https://github.com/microsoft/onnxruntime/blob/main/ThirdPartyNotices.txt
+
+
+2. PP-OCRv6 text models (find and read the words in a chart)
+------------------------------------------------------------
+Files: models/ppocr/PP-OCRv6_tiny_det.onnx, models/ppocr/PP-OCRv6_tiny_rec.onnx
+and models/ppocr/PP-OCRv6_tiny_rec.dict.json, unchanged from PaddleOCR
+(https://github.com/PaddlePaddle/PaddleOCR), by the PaddlePaddle Authors.
+
+Licensed under the Apache License, Version 2.0. A copy of the licence is in
+models/ppocr/LICENSE-Apache-2.0.txt
+
+
+3. English word list (mends words that were read with a gap)
+------------------------------------------------------------
+File: models/ppocr/words-en.txt, from SCOWL (Spell Checker Oriented Word
+Lists). Its copyright notices and terms are in
+models/ppocr/words-en.LICENSE.txt

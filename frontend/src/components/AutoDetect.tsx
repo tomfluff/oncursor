@@ -8,6 +8,8 @@ import type { ChartBoxKind } from "../data/uploaded-chart";
 type Props = {
     file: File;
     disabled?: boolean;
+    /** Goes up whenever the user draws or removes a box by hand. */
+    manualEdits?: number;
     onResult: (result: ChartAnalysisResult) => void;
 };
 
@@ -71,7 +73,12 @@ const describeResult = (result: ChartAnalysisResult): string => {
  * Finds the axes and legend in the uploaded chart automatically, in the
  * browser, and hands the boxes to the dialog for the user to check.
  */
-const AutoDetect = ({ file, disabled = false, onResult }: Props) => {
+const AutoDetect = ({
+    file,
+    disabled = false,
+    manualEdits = 0,
+    onResult,
+}: Props) => {
     const [method, setMethod] = useState(readSavedMethod);
     const [running, setRunning] = useState(false);
     const [status, setStatus] = useState<string | null>(null);
@@ -110,6 +117,27 @@ const AutoDetect = ({ file, disabled = false, onResult }: Props) => {
         setFailed(false);
         return () => abortRef.current?.abort();
     }, [file]);
+
+    // The user's own boxes win: a run that is still going must not replace
+    // what was drawn in the meantime, nor change the boxes while they are
+    // being handed over ("Use chart").
+    const stopRun = (message: string | null) => {
+        const controller = abortRef.current;
+        if (!controller) return;
+        abortRef.current = null;
+        controller.abort();
+        setRunning(false);
+        setStatus(message);
+    };
+    useEffect(() => {
+        stopRun(
+            "Stopped automatic detection, because you changed a box yourself. Your boxes are kept."
+        );
+        // Only a new hand edit stops a run.
+    }, [manualEdits]);
+    useEffect(() => {
+        if (disabled) stopRun(null);
+    }, [disabled]);
 
     // A remembered method may not be offered on this device (yet).
     const info = offered.find((a) => a.id === method) ?? offered[0];

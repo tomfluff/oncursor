@@ -11,6 +11,6 @@ Used by the automatic chart analysis, in the browser (see `src/analysis/shared/t
 
 Origin: PaddleOCR's PP-OCRv6 models by the PaddlePaddle authors, unchanged from https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_det_onnx and https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_rec_onnx (checked by SHA-256 on 2026-12-25). The dictionary is the character list from the reader's own configuration file, saved as JSON.
 
-Licence: Apache License 2.0 (https://github.com/PaddlePaddle/PaddleOCR/blob/main/LICENSE).
+Licence: Apache License 2.0; a copy is in `LICENSE-Apache-2.0.txt`. The app also lists these files in `/THIRD-PARTY-NOTICES.txt`.
 
 The word list is from SCOWL, under its own permissive licence, which asks for its notice to be kept: see `words-en.LICENSE.txt`.

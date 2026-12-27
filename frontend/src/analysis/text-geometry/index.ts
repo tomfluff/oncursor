@@ -31,6 +31,11 @@ const jobs = new Map<number, Job>();
 let worker: Worker | undefined;
 let lastId = 0;
 
+function stopWorker() {
+    worker?.terminate();
+    worker = undefined;
+}
+
 function getWorker(): Worker {
     if (worker) return worker;
     const created = new Worker(new URL("./worker.ts", import.meta.url), {
@@ -46,13 +51,18 @@ function getWorker(): Worker {
             return;
         }
         jobs.delete(data.id);
-        if (data.type === "error") job.reject(new Error(data.message));
-        else job.resolve(data.result);
+        if (data.type !== "error") {
+            job.resolve(data.result);
+            return;
+        }
+        // A failed start (say, a download that broke) can leave the runtime
+        // unusable for good, so the next try gets a new worker.
+        if (!jobs.size) stopWorker();
+        job.reject(new Error(data.message));
     };
     created.onerror = (event) => {
         // The worker itself is broken: fail what waits and start afresh.
-        created.terminate();
-        worker = undefined;
+        stopWorker();
         const error = new Error(event.message || "Chart analysis failed");
         for (const job of jobs.values()) job.reject(error);
         jobs.clear();
@@ -85,8 +95,10 @@ async function send<T extends ChartAnalysisResult | LayoutFeatures>(
     const id = ++lastId;
     return new Promise<T>((resolve, reject) => {
         const abort = () => {
-            // The worker finishes on its own; its answer finds no job.
             jobs.delete(id);
+            // Ending the worker is the only way to stop a download or a
+            // running network. The files that arrived stay cached.
+            if (!jobs.size) stopWorker();
             reject(signal?.reason ?? new Error("Stopped"));
         };
         signal?.addEventListener("abort", abort, { once: true });

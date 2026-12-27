@@ -66,15 +66,18 @@ const loadRoles = once((report) => {
 const loadReader = once(
     async (report): Promise<{ model: ModelRunner; chars: string[] }> => {
         report("Downloading text reader", 0);
-        const [model, response] = await Promise.all([
-            createWasmSession(`${TEXT_MODELS}PP-OCRv6_tiny_rec.onnx`, (n, all) =>
-                report("Downloading text reader", n / all)
-            ),
-            fetch(`${TEXT_MODELS}PP-OCRv6_tiny_rec.dict.json`),
-        ]);
+        // The small character list comes first: if it fails, no model has
+        // been set up yet that would be left behind.
+        const response = await fetch(`${TEXT_MODELS}PP-OCRv6_tiny_rec.dict.json`);
         if (!response.ok) throw new Error("Could not download the characters");
         // Class 0 means "no character", and the last class is a space.
         const characters: string[] = await response.json();
+        if (!Array.isArray(characters)) {
+            throw new Error("The character list is damaged");
+        }
+        const model = await createWasmSession(`${TEXT_MODELS}PP-OCRv6_tiny_rec.onnx`, (n, all) =>
+            report("Downloading text reader", n / all)
+        );
         return { model, chars: ["", ...characters, " "] };
     }
 );

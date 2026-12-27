@@ -940,6 +940,30 @@ const DemoPage = () => {
                         </Text>
                     </div>
 
+                    <div>
+                        <Title order={5} mb={4}>
+                            Your own charts
+                        </Title>
+                        <Text size="sm">
+                            When you upload a chart,{" "}
+                            <Text span fw={500}>
+                                Detect automatically
+                            </Text>{" "}
+                            finds its axes and legend in your browser. The image
+                            is never sent anywhere. It uses ONNX Runtime Web and
+                            the PP-OCRv6 text models of PaddleOCR; see the{" "}
+                            <Anchor
+                                href={`${import.meta.env.BASE_URL}THIRD-PARTY-NOTICES.txt`}
+                                target="_blank"
+                                rel="noreferrer"
+                                inherit
+                            >
+                                third-party notices
+                            </Anchor>
+                            .
+                        </Text>
+                    </div>
+
                     <Divider />
 
                     <Group justify="space-between" align="center">

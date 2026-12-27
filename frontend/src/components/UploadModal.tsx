@@ -7,7 +7,7 @@ import {
     type ChartBoxes,
     loadChartImage,
 } from "../data/uploaded-chart";
-import type { VisualizationData } from "../types/visualization-types";
+import type { Bbox, VisualizationData } from "../types/visualization-types";
 import AutoDetect from "./AutoDetect";
 import ChartAnnotator from "./ChartAnnotator";
 
@@ -17,12 +17,24 @@ type Props = {
     onLoaded: (viz: VisualizationData) => void;
 };
 
+/** True when two boxes mark mostly the same place (overlap over union). */
+const sameAxis = (a?: Bbox, b?: Bbox): boolean => {
+    if (!a || !b) return false;
+    const w = Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1);
+    const h = Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1);
+    if (w <= 0 || h <= 0) return false;
+    const area = (box: Bbox) => (box.x2 - box.x1) * (box.y2 - box.y1);
+    const shared = w * h;
+    return shared / (area(a) + area(b) - shared) >= 0.5;
+};
+
 const UploadModal = ({ opened, onClose, onLoaded }: Props) => {
     const inputRef = useRef<HTMLInputElement>(null);
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<string | null>(null);
     const [boxes, setBoxes] = useState<ChartBoxes>({});
     const [axisTitles, setAxisTitles] = useState<AxisTitles>({});
+    const [manualEdits, setManualEdits] = useState(0);
     const [dragging, setDragging] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -78,6 +90,22 @@ const UploadModal = ({ opened, onClose, onLoaded }: Props) => {
         return () => window.removeEventListener("paste", onPaste);
     }, [opened]);
 
+    // A box drawn or removed by hand. A name that was read for an axis only
+    // stays while the box still marks that axis: after a small correction it
+    // does, after marking a different axis it would be the wrong name.
+    const handleManualChange = (next: ChartBoxes) => {
+        setAxisTitles((titles) => ({
+            horizontalAxis: sameAxis(boxes.horizontalAxis, next.horizontalAxis)
+                ? titles.horizontalAxis
+                : undefined,
+            verticalAxis: sameAxis(boxes.verticalAxis, next.verticalAxis)
+                ? titles.verticalAxis
+                : undefined,
+        }));
+        setBoxes(next);
+        setManualEdits((n) => n + 1);
+    };
+
     const handleUse = async () => {
         if (!file) return;
         setLoading(true);
@@ -118,6 +146,7 @@ const UploadModal = ({ opened, onClose, onLoaded }: Props) => {
                     <AutoDetect
                         file={file}
                         disabled={loading}
+                        manualEdits={manualEdits}
                         onResult={(result) => {
                             setBoxes(result.boxes);
                             setAxisTitles(result.axisTitles ?? {});
@@ -129,7 +158,7 @@ const UploadModal = ({ opened, onClose, onLoaded }: Props) => {
                         key={preview}
                         src={preview}
                         boxes={boxes}
-                        onChange={setBoxes}
+                        onChange={handleManualChange}
                         disabled={loading}
                     />
                 ) : (
