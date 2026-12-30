@@ -68,4 +68,9 @@ export interface ChartAnalyzerInfo {
      * always offered; the others only after this resolves to true.
      */
     available?: () => Promise<boolean>;
+    /**
+     * For a method that suits only some images: choosing it holds for the
+     * current image, and the next one starts with the usual method again.
+     */
+    thisImageOnly?: boolean;
 }

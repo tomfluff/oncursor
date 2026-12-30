@@ -17,15 +17,17 @@ type Props = {
     onLoaded: (viz: VisualizationData) => void;
 };
 
-/** True when two boxes mark mostly the same place (overlap over union). */
+/**
+ * True when two boxes mark the same axis: half of the smaller one lies in the
+ * other. A strip of labels is thin, so it may well double when it is adjusted.
+ */
 const sameAxis = (a?: Bbox, b?: Bbox): boolean => {
     if (!a || !b) return false;
     const w = Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1);
     const h = Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1);
     if (w <= 0 || h <= 0) return false;
     const area = (box: Bbox) => (box.x2 - box.x1) * (box.y2 - box.y1);
-    const shared = w * h;
-    return shared / (area(a) + area(b) - shared) >= 0.5;
+    return (w * h) / Math.min(area(a), area(b)) >= 0.5;
 };
 
 const UploadModal = ({ opened, onClose, onLoaded }: Props) => {
@@ -34,6 +36,8 @@ const UploadModal = ({ opened, onClose, onLoaded }: Props) => {
     const [preview, setPreview] = useState<string | null>(null);
     const [boxes, setBoxes] = useState<ChartBoxes>({});
     const [axisTitles, setAxisTitles] = useState<AxisTitles>({});
+    /** The boxes as they were found, together with the names. */
+    const [readBoxes, setReadBoxes] = useState<ChartBoxes>({});
     const [manualEdits, setManualEdits] = useState(0);
     const [dragging, setDragging] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -90,36 +94,28 @@ const UploadModal = ({ opened, onClose, onLoaded }: Props) => {
         return () => window.removeEventListener("paste", onPaste);
     }, [opened]);
 
-    // A box drawn or removed by hand. A name that was read for an axis only
-    // stays while the box still marks that axis: after a small correction it
-    // does, after marking a different axis it would be the wrong name.
+    // A box drawn, adjusted or removed by hand.
     const handleManualChange = (next: ChartBoxes) => {
-        setAxisTitles((titles) => ({
-            horizontalAxis: sameAxis(boxes.horizontalAxis, next.horizontalAxis)
-                ? titles.horizontalAxis
-                : undefined,
-            verticalAxis: sameAxis(boxes.verticalAxis, next.verticalAxis)
-                ? titles.verticalAxis
-                : undefined,
-        }));
         setBoxes(next);
         setManualEdits((n) => n + 1);
     };
+
+    /**
+     * A name that was read for an axis only counts while the box still marks
+     * that axis. It is compared with the box the name was read with, because
+     * many small steps can end at a different axis.
+     */
+    const titleFor = (kind: "horizontalAxis" | "verticalAxis") =>
+        sameAxis(readBoxes[kind], boxes[kind]) ? axisTitles[kind] : undefined;
 
     const handleUse = async () => {
         if (!file) return;
         setLoading(true);
         setError(null);
         try {
-            // A title only describes the box it was read with; drop it when
-            // the user removed that box.
             const titles: AxisTitles = {
-                horizontalAxis: boxes.horizontalAxis
-                    ? axisTitles.horizontalAxis
-                    : undefined,
-                verticalAxis: boxes.verticalAxis
-                    ? axisTitles.verticalAxis
-                    : undefined,
+                horizontalAxis: titleFor("horizontalAxis"),
+                verticalAxis: titleFor("verticalAxis"),
             };
             onLoaded(await loadChartImage(file, boxes, titles));
             handleClose();
@@ -149,6 +145,7 @@ const UploadModal = ({ opened, onClose, onLoaded }: Props) => {
                         manualEdits={manualEdits}
                         onResult={(result) => {
                             setBoxes(result.boxes);
+                            setReadBoxes(result.boxes);
                             setAxisTitles(result.axisTitles ?? {});
                         }}
                     />

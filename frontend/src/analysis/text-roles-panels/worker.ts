@@ -6,6 +6,7 @@ import {
     recogniseText,
     type ModelRunner,
 } from "../shared/textDetector";
+import { loadWords, mendSpacing } from "../shared/wordSpacing";
 import type { WorkerReply, WorkerRequest } from "../shared/workerAnalyzer";
 import {
     decodeRoles,
@@ -75,6 +76,8 @@ const loadReader = once(
         return { model, chars: ["", ...characters, " "] };
     }
 );
+
+const loadEnglish = once(() => loadWords(`${TEXT_MODELS}words-en.txt`));
 
 /** The model's answer: a role per label, and whether each part exists. */
 async function askModel(
@@ -229,10 +232,15 @@ async function readTitles(
     const lines = [...titles.horizontalAxis, ...titles.verticalAxis];
     if (!lines.length) return {};
     try {
-        const { model, chars } = await loadReader(report);
+        const [{ model, chars }, words] = await Promise.all([
+            loadReader(report),
+            loadEnglish(report),
+        ]);
         report("Reading axis names");
         const sources = lines.map((label) => label.source);
         await recogniseText(model, chars, image, sources);
+        for (const source of sources)
+            source.text = mendSpacing(source.text ?? "", words);
     } catch (error) {
         // The boxes matter most; names are a bonus the user can type instead.
         console.warn("Could not read the axis names", error);

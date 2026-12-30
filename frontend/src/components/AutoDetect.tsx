@@ -24,7 +24,8 @@ const PART_NAMES: Record<ChartBoxKind, string> = {
 const readSavedMethod = (): string => {
     try {
         const saved = localStorage.getItem(METHOD_KEY);
-        if (saved && getAnalyzerInfo(saved)) return saved;
+        const info = saved ? getAnalyzerInfo(saved) : undefined;
+        if (info && !info.thisImageOnly) return info.id;
     } catch {
         // Storage can be blocked; the default method still works.
     }
@@ -48,7 +49,7 @@ const describeSeveral = ({ axes }: ChartAnalysisResult["boxes"]): string => {
     const scales = upright
         ? " If two vertical axes belong to the same plot, only the left one is shown."
         : "";
-    return ` This chart seems to have ${joinNames(counts)}. The solid box marks one of them and the dashed boxes the others. Dynamic Context shows the one nearest to the pointer.${scales} Drawing your own box replaces them all.`;
+    return ` This chart seems to have ${joinNames(counts)}. The solid box marks one of them and the dashed boxes the others. Dynamic Context shows the one nearest to the pointer.${scales} You can adjust each of them. Drawing a new box replaces them all.`;
 };
 
 const describeResult = (result: ChartAnalysisResult): string => {
@@ -63,7 +64,7 @@ const describeResult = (result: ChartAnalysisResult): string => {
         return "Found no axes or legend. You can draw the boxes yourself.";
     }
     const several = describeSeveral(result.boxes);
-    const check = `Check the boxes and redraw any that are off.${several}`;
+    const check = `Check the boxes and adjust any that are off.${several}`;
     if (missing.length === 0) return `Found the ${joinNames(found)}. ${check}`;
     // A chart may simply not have the missing part, so this is not an error.
     return `Found the ${joinNames(found)}, but no ${joinNames(missing, "or")}. ${check} If the chart has a ${joinNames(missing, "or")}, draw ${missing.length === 1 ? "it" : "them"} yourself.`;
@@ -115,6 +116,9 @@ const AutoDetect = ({
     useEffect(() => {
         setStatus(null);
         setFailed(false);
+        setMethod((id) =>
+            getAnalyzerInfo(id)?.thisImageOnly ? readSavedMethod() : id
+        );
         return () => abortRef.current?.abort();
     }, [file]);
 
@@ -188,6 +192,7 @@ const AutoDetect = ({
 
     const chooseMethod = (id: string) => {
         setMethod(id);
+        if (getAnalyzerInfo(id)?.thisImageOnly) return;
         try {
             localStorage.setItem(METHOD_KEY, id);
         } catch {
